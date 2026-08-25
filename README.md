@@ -1,5 +1,9 @@
 # OpenMusic Sync
 
+<p align="center">
+  <img src="./icon.png" width="128" height="128" alt="OpenMusic Sync">
+</p>
+
 基于 WebDAV 的 [qqovo.top](https://qqovo.top/)（OpenMusic）收藏双向同步工具。
 
 在多台设备之间合并收藏列表：数据保存在你自己的 WebDAV 文件中，脚本通过页面内的 **♡ Sync** 面板完成配置与同步。
