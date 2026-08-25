@@ -2,7 +2,7 @@
 // @name         OpenMusic - WebDAV favourite sync
 // @namespace    https://qqovo.top/
 // @version      1.3.0
-// @description  Two-way favourite sync for qqovo.top via private WebDAV. No Tampermonkey menu — use the ♡ Sync button. Incomplete listings never delete songs.
+// @description  qqovo.top（OpenMusic）收藏双向同步：通过私有 WebDAV 文件在多设备间安全合并收藏。
 // @match        https://qqovo.top/*
 // @run-at       document-idle
 // @grant        GM.getValue

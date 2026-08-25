@@ -1,104 +1,46 @@
-<div align="center">
-
 # OpenMusic Sync
 
-**给 [qqovo.top](https://qqovo.top/) 用的收藏双向同步脚本**  
-用你自己的 HTTPS WebDAV 文件，在多台设备之间安全合并收藏，尽量不丢歌。
+基于 WebDAV 的 [qqovo.top](https://qqovo.top/)（OpenMusic）收藏双向同步工具。
 
-[![version](https://img.shields.io/badge/脚本-v1.3.0-0f766e?style=flat-square)](./openmusic-webdav-sync.user.js)
-[![license](https://img.shields.io/badge/许可-MIT-4d5f73?style=flat-square)](./LICENSE)
-
-[安装脚本](./openmusic-webdav-sync.user.js) · [使用说明](#安装) · [为什么不会乱删歌](#为什么以前会丢歌)
-
-</div>
-
----
-
-## 你真正需要的文件
-
-安装到浏览器里，**只需要这一个文件**：
-
-| 文件 | 说明 |
-|------|------|
-| [`openmusic-webdav-sync.user.js`](./openmusic-webdav-sync.user.js) | 可直接安装的油猴脚本 |
-
-仓库里其余文件是给开发/测试用的源码拆分，不是安装依赖：
-
-| 路径 | 说明 |
-|------|------|
-| `src/` | 脚本头信息与页面逻辑 |
-| `lib/sync-engine.mjs` | 合并与防丢歌规则（可单测） |
-| `scripts/build.mjs` | 把上面两部分打成 `.user.js` |
-| `test/` | 单元测试 |
-| `LICENSE` | MIT 许可 |
-
-## 功能一览
-
-- **页面内 ♡ Sync 面板**：不再使用油猴右键菜单（`registerMenuCommand` 已移除）
-- **安全合并**：日常用「同步」；「上传 / 下载」才会整侧覆盖
-- **防丢歌**：站点返回不完整收藏列表时，不会当成大规模取消收藏
-- **自动同步（可选）**：只同步你主动点收藏/取消收藏的变更
-- **密码留在本机**：请用 WebDAV 专用应用密码，不要用主账号密码
+在多台设备之间合并收藏列表：数据保存在你自己的 WebDAV 文件中，脚本通过页面内的 **♡ Sync** 面板完成配置与同步。
 
 ## 安装
 
 1. 安装 [Tampermonkey](https://www.tampermonkey.net/) 或 [Violentmonkey](https://violentmonkey.github.io/)
-2. 打开本仓库的 [`openmusic-webdav-sync.user.js`](./openmusic-webdav-sync.user.js) 并确认安装
-3. 打开 [qqovo.top](https://qqovo.top/)，点右下角 **♡ Sync**
-4. 填写：
-   - HTTPS **文件**地址（以 `.json` 结尾，不要填文件夹）
-   - 专用 WebDAV 用户名
-   - 应用专用密码
-5. 跑通后，把脚本头里的 `@connect *` 改成你的 WebDAV 域名，例如 `@connect cloud.example.com`，再保存一次
+2. 安装本仓库中的 [`openmusic-webdav-sync.user.js`](./openmusic-webdav-sync.user.js)
+3. 打开 [qqovo.top](https://qqovo.top/)，点击右下角 **♡ Sync**
+4. 填写 WebDAV **文件**地址（HTTPS，以 `.json` 结尾）、用户名与应用专用密码
 
-> 日常请用 **同步**。  
-> **上传** = 用本地覆盖远端；**下载** = 用远端覆盖本地。
-
-## 工作原理
+配置成功后，建议将脚本头部的 `@connect *` 改为你的 WebDAV 域名，例如：
 
 ```text
-  设备 A  ──列出 / 导入──►  qqovo.top
-     │                         ▲
-     │ 读写                    │
-     ▼                         │
-  WebDAV favourites.json  ──合并─┘
-     ▲
-     │
-  设备 B  ──列出 / 导入──►  qqovo.top
+// @connect cloud.example.com
 ```
 
-1. 通过 Socket.IO 读取本机收藏（`list_favorites`）
-2. 与 WebDAV 上的 JSON（条目 + 墓碑）按时间合并
-3. 用 `If-Match` / `If-None-Match` 写回，避免互相覆盖打架
-4. 再把结果写回网站（分块导入 / 取消收藏，失败会留到下次）
+## 使用说明
 
-## 为什么以前会丢歌
+| 操作 | 行为 |
+|------|------|
+| **同步** | 合并本地与远端收藏（推荐日常使用） |
+| **上传** | 用当前本地收藏覆盖远端文件 |
+| **下载** | 用远端文件覆盖当前本地收藏 |
+| **自动同步** | 在收藏 / 取消收藏后自动执行同步 |
 
-旧逻辑把「某次 `list_favorites` 里少了的歌」一律当成「你主动删了」。  
-一旦接口返回不完整列表，就会往 WebDAV 写墓碑，并同步删掉其他设备上的歌。
+首次在新设备上使用时，先 **同步** 即可拉齐两端差异。只有在你明确要整侧替换时，才使用上传或下载。
 
-本版本的防护：
+## 同步策略
 
-- 连续读取收藏列表 2～3 次，再取并集
-- 列表突然大幅变少 → 视为不可信，不推断删除
-- **自动同步**只删除你明确点过「取消收藏」的歌
-- 手动点 **同步** 时，仅在列表可信时才推断少量删除
-- 导入分块重试；没导完的歌仍留在 WebDAV，下次继续
-
-## 开发
-
-```bash
-npm test    # 跑合并逻辑测试
-npm run build   # 重新生成 openmusic-webdav-sync.user.js
-```
+- 远端状态包含 `entries`（当前收藏）与 `tombstones`（删除记录），按时间戳合并
+- 写入 WebDAV 时使用 `If-Match` / `If-None-Match`，降低多设备并发覆盖风险
+- 读取网站收藏列表时会重复确认；列表异常缩减时不会推断为大规模删除
+- 自动同步仅提交你明确操作过的取消收藏；站点导入分块重试，未完成的变更保留在 WebDAV 供下次继续
 
 ## 安全建议
 
-- 使用**专用** WebDAV 账号和应用密码
-- 远端文件里只有收藏列表，不要放任何敏感信息
-- 脚本只允许 HTTPS WebDAV
-- 配置成功后收紧 `@connect`，限制只能访问你的网盘域名
+- 使用专用 WebDAV 账号与**应用密码**，不要使用主账号密码
+- 远端文件仅用于存放收藏 JSON，不要写入其他敏感信息
+- 仅支持 HTTPS WebDAV 地址
 
 ## 许可
 
-MIT。随便用、随便改；WebDAV 密码请自己保管好。
+[MIT](./LICENSE)
